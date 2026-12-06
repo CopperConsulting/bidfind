@@ -1,0 +1,20 @@
+# bidfind — never commit live data or keys.
+# data/live-bids.json holds the agency's real pipeline, including bid
+# notes with buyer contact details. data/sync.log and sync-state.json
+# record live sync runs. None of these belong in a public repo.
+data/live-bids.json
+data/sync.log
+data/sync-state.json
+data/cron.log
+sync-state.json
+sync.log
+# Built binary.
+bidfind
+# AI key config, if the owner ever keeps one in a file instead of the
+# environment (the supported route is env vars BIDFIND_AI_PROVIDER /
+# BIDFIND_AI_API_KEY at runtime; keys are never stored in the repo).
+.bidfind-ai.env
+*.ai-key
+.env
+# Go build/test artefacts.
+.bidfind-tmp-*
