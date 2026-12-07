@@ -16,6 +16,25 @@ an account, logs in to any portal, or spends money. Sample data in this repo
 
 
 
+### Pipeline status — Mar 7, 2027
+
+The sample pipeline (sample data file, sample commit
+`a1b2c3d`) is now **56 sample entries**, superseding the Mar 6 figure of 168
+sample entries. Key sample items: TRDA lighting 1000000034 due Mar 7, 11:59pm CT
+— Northgate Supply quote $12,450, conditional go; biosolids 1000000050 due Mar 8,
+2pm — sample email sent, Sample Environmental Co. top sub, bid only if sub
+under $58/ton; grass 1000000051 due Mar 15, open; diesel meters
+1000000019 due Mar 9, target/conditional — no supplier reply yet; pharma
+1000000024 due Mar 17, open; tobacco 1000000022 due Mar 16, target;
+vegetative debris 1000000017 due Mar 17, open. No-go: mud jack 1000000027,
+Sample City grass 1000000016 (Mar 22), voting-machine hauling
+1000000014 (Mar 18), library courier 1000000053 (Mar 28,
+no-go on current facts). TRDA bulk salt 1000000039 (Mar 17, Harvest Salt Co.
+acknowledgement only) is NOT in the 56-entry sample file and is not counted
+here. Bundled `data/bids.json` is sample data by design and is unchanged
+— sample data is never overwritten with live data; live entries reach
+this tool only via `bidfind import` of an ops file.
+
 ## Daily workflow
 
 ```sh
