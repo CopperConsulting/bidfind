@@ -1,0 +1,14 @@
+# Never bake the built binary, live data, sync records, or keys
+# into the container image. The image must contain only the source
+# and the compiled binary built from it.
+bidfind
+data/live-bids.json
+data/sync.log
+data/sync-state.json
+data/cron.log
+sync-state.json
+sync.log
+.bidfind-ai.env
+*.ai-key
+.env
+.git

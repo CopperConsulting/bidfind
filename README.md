@@ -216,6 +216,57 @@ Only `data/bids.json` (the 8 invented samples) is committed data.
 
 ## How to run it
 
+The default way to run bidfind is in a container — the same
+`Dockerfile` works with Docker and with Podman. The image is just
+the compiled binary plus CA certificates: no model is downloaded,
+no key is baked in, and no local AI backend is needed at runtime
+(AI runs rules-based by default). Build once, then run any command
+as an argument — the basic check is `bidfind status` inside the
+container:
+
+```sh
+docker build -t bidfind .
+docker run --rm bidfind status
+docker run --rm bidfind sync
+docker run --rm bidfind deadlines
+docker run --rm bidfind prep 1000000019
+```
+
+Podman uses the identical commands with `podman` in place of
+`docker`:
+
+```sh
+podman build -t bidfind .
+podman run --rm bidfind status
+podman run --rm bidfind sync
+podman run --rm bidfind deadlines
+podman run --rm bidfind prep 1000000019
+```
+
+Without a volume the container runs in sample-data mode (the 8
+bundled samples, clearly labeled). For the real live store, mount
+a volume at `/data` — the binary's default live store is
+`data/live-bids.json` next to itself, i.e. `/data/live-bids.json`
+in the container — and point `BIDFIND_DATA` at it so the store is
+created and kept across runs:
+
+```sh
+docker run --rm -v bidfind-data:/data -e BIDFIND_DATA=/data/live-bids.json bidfind status
+docker run --rm -v bidfind-data:/data -e BIDFIND_DATA=/data/live-bids.json bidfind sync
+```
+
+(Podman: same commands with `podman`.) Seed the live store once
+from a bids file by mounting it read-only and
+importing it — the tool reads it by path only and never modifies
+it:
+
+```sh
+docker run --rm -v bidfind-data:/data -e BIDFIND_DATA=/data/live-bids.json \
+  -v /path/to/bids.json:/seed/bids.json:ro bidfind import /seed/bids.json
+```
+
+### Native (alternative)
+
 Requires Go 1.27 (toolchain used here: Go 1.27.4 at `~/go/bin/go`).
 One dependency: `golang.org/x/net` (HTML parsing for the LaPAC page —
 the standard library has no HTML parser), already in the module cache.
@@ -295,6 +346,11 @@ override). 45 tests, all passing (see PROOF.md).
 - `data/sync-state.json`, `data/sync.log` — sync record + log
   (gitignored).
 - `.gitignore` — live data, logs, binary, key config files.
+- `Dockerfile` — multi-stage container image (golang:1.27 build,
+  minimal final image: binary + CA certificates only). Same file
+  serves Docker and Podman; no model download, no Ollama, no keys.
+- `.dockerignore` — keeps the binary, live data, sync records, and
+  key files out of the image build context.
 - `go.mod`, `go.sum` — module `bidfind`, Go 1.27,
   `golang.org/x/net v0.63.0`.
 - `PROOF.md` — actual terminal output of the build, tests, seed, sync,

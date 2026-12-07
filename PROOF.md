@@ -642,3 +642,82 @@ sync-state.json, sync.log, bidfind (binary), .bidfind-ai.env, *.ai-key, .env
   `BIDFIND_AI_API_KEY` at runtime.
 - **No bid submission, ever:** no submission code exists in this tool,
   by design.
+
+## Container + rules-default sweep — 2027-03-07
+
+Standing owner rules checked across the whole tree; no source code
+changed in this sweep (the Dockerfile, README, and this file are
+the only changes).
+
+### Rule 1 — No Ollama default: none found, already rules default
+
+- `grep -rniE 'ollama|11434|localhost'` over the repo (excluding
+  the built binary) returns no Ollama/local-model default: the only
+  matches after this sweep are the two new explicit "no Ollama"
+  statements in `Dockerfile` and `README.md` (the image does not
+  require Ollama), plus the word "Model" in a bid title inside the
+  gitignored `data/live-bids.json` (sample data, never committed).
+- Default provider is `RulesProvider`: `ai.SelectProvider()` in
+  `ai/ai.go` returns `RulesProvider{}` whenever
+  `BIDFIND_AI_PROVIDER` is unset; a requested provider only yields
+  the `StubProvider`, which never calls any API and still produces
+  rules-based output. No config file, env default, or README claim
+  points at Ollama, a local model, or port 11434.
+- Nothing changed on Rule 1. Test `TestSelectProviderRulesByDefault`
+  still passes (see below).
+
+### Rule 2 — Docker or Podman by default: container files added
+
+- New `Dockerfile` (multi-stage): `golang:1.27` build stage compiles
+  a static binary (`CGO_ENABLED=0`, `-trimpath`, `-s -w`); final
+  stage is `scratch` holding only the binary plus CA certificates
+  (so `sync` can fetch LaPAC over HTTPS) — no model download, no
+  Ollama, no keys, no secrets. Runs as UID 65534, `WORKDIR /data`,
+  `ENTRYPOINT ["/bidfind"]`, default command `status`.
+- New `.dockerignore`: excludes the built binary, live data
+  (`data/live-bids.json`), sync records/logs, key files, and `.git`
+  from the build context, so none of them can be baked into the
+  image.
+- `README.md` "How to run it" is now container-first: `docker
+  build -t bidfind .` / `docker run --rm bidfind status` (plus
+  `sync`, `deadlines`, `prep`), the identical commands with
+  `podman`, live-store volume (`-v bidfind-data:/data` with
+  `-e BIDFIND_DATA=/data/live-bids.json`), and one-time seeding via
+  `import` of a read-only mounted bids file. Native Go install is
+  second, as the alternative. No compose file (single-binary CLI).
+- `README.md` Files list now includes `Dockerfile` and
+  `.dockerignore`. All previously verified facts (45 tests, commands,
+  168 sample entries) are unchanged.
+
+### Verification (native build/test re-run, same toolchain)
+
+```
+=== gofmt -l . ===
+(exit 0 — prints nothing)
+=== go vet ./... ===
+(exit 0 — prints nothing)
+=== go build -o bidfind . ===
+(exit 0)
+=== go test ./... -count=1 ===
+ok  	bidfind	0.054s
+ok  	bidfind/ai	0.005s
+45 tests passing, 0 failing (same 45 as the Mar 6 pass)
+=== ./bidfind status ===
+STATUS — Copper Consulting Agency bid pipeline
+  Data: LIVE DATA — 168 entries (/home/hatch/workspace/portfolio/go/data/live-bids.json)
+  Mode: LIVE
+  Entries: 168
+  Last sync: 2027-03-06T22:54:28Z (1h22m0s ago — fresh)
+```
+
+### Image-build verification: NOT verified — no container engine
+
+```
+=== which docker podman ===
+(no output; exit 1)
+```
+
+No Docker or Podman engine exists on this machine, so the image
+was NOT build-verified and is not claimed to work. No engine was
+installed. The Dockerfile is untested until it is built on a
+machine with Docker or Podman.
