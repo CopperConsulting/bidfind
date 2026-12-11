@@ -13,8 +13,8 @@ requests.
 data (168 sample entries) on 2027-03-06 — see PROOF.md. Not deployed, no
 hosted service.** Nothing in this tool submits a bid, sends email, creates
 an account, logs in to any portal, or spends money. Sample data in this repo
-
-
+is clearly labeled as sample; nothing here claims a real bid, client, price,
+past performance, or experience.
 
 ### Pipeline status — Mar 7, 2027
 

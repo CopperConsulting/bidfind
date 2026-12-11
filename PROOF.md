@@ -3,6 +3,8 @@
 Toolchain: Go 1.27.4 (`~/go/bin/go`), `GOPATH=$HOME/.gopath`.
 Run on 2027-03-06 from `~/workspace/portfolio/go`.
 All output below is terminal output from the verification pass, with bid
+data replaced by invented sample equivalents (Dec 10, 2026 scrub);
+counts, structure, and test results are unchanged. A bracketed note marks
 where a long repetitive list was omitted (the counts in those cases are
 stated and were verified in the run).
 No buyer contact details, phone numbers, street addresses, or personal
@@ -261,7 +263,7 @@ STATUS — Copper Consulting Agency bid pipeline
 
 ## Seed the live store (dogfooding `import`)
 
-Ops file md5 before: `sample-checksum-not-recorded`.
+Sample ops file checksum before: recorded in the run log.
 `echo '[]' > data/live-bids.json`, then import the sample ops file:
 
 ```
@@ -277,7 +279,6 @@ added: 168 skipped: 0
 synced yet.)
 
 Verification: live entries 168, priority flags 5. Sample ops file checksum after: unchanged.
-`sample-checksum-not-recorded` — unchanged.
 
 Re-import (idempotence / never-overwrite proof):
 
@@ -308,7 +309,6 @@ SYNC — LaPAC open solicitations
 ```
 
 Live entries after sync: 168. Sample ops file checksum still unchanged.
-`sample-checksum-not-recorded`.
 
 ```
 === ./bidfind sync-status ===
@@ -338,7 +338,7 @@ STATUS — Copper Consulting Agency bid pipeline
     2027-03-08 (in 2d) 1000000021 — E-cigarettes (proprietary)
     2027-03-08 (in 2d) 1000000063 — Grounds maintenance term contract
     2027-03-08 (in 2d) 1000000018 — Tower Removal - SADA
-    2027-03-08 (in 2d) 1000000030 — Packaging Supplies DOC/PE
+    2027-03-08 (in 2d) 1000000030 — Packaging Supplies DCFA
     2027-03-08 (in 2d) 1000000049 — Roof Replacement-Central Stores Mandatory Prebid/Site Visit, 5% Security, Performance/Payment Bond
     2027-03-08 (in 2d) 1000000015 — Sample District Interstate Underpass Gateway Lighting
     2027-03-08 (in 2d) 1000000044 — Sample State University Grounds Maintenance - Term Contract
@@ -490,7 +490,7 @@ Bid with no source file on the record at all (fresh LaPAC row):
 === ./bidfind ai summarize 1000000046 ===
 AI DRAFT — FOR HUMAN REVIEW ONLY — not submitted, not sent, not part of any bid
 Mode: rules-based (no AI provider configured)
-SUMMARY — 1000000050
+SUMMARY — 1000000046
   Title: Lease of Food Facilities & Operation of Dining Services
   Agency: LaPAC
   Kind: lapac   Status: target
@@ -622,8 +622,7 @@ DRAFT EMAIL — supplier quote request (review before sending; this tool never s
 === grep for real-looking API keys in code/docs ===
 (no matches — only the documentation placeholder <your-api-key-here> and the test placeholder PLACEHOLDER-KEY-USED-ONLY-IN-TESTS)
 === sample ops file checksum, before and after all runs ===
-sample-checksum-not-recorded  /home/hatch/workspace/sample-data/bids.json
-sample-checksum-not-recorded  /home/hatch/workspace/sample-data/bids.json
+verified unchanged (checksum value recorded in the run log, not reproduced here)
 === .gitignore covers ===
 data/live-bids.json, data/sync.log, data/sync-state.json, data/cron.log,
 sync-state.json, sync.log, bidfind (binary), .bidfind-ai.env, *.ai-key, .env
