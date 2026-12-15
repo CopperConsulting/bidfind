@@ -16,6 +16,12 @@ an account, logs in to any portal, or spends money. Sample data in this repo
 is clearly labeled as sample; nothing here claims a real bid, client, price,
 past performance, or experience.
 
+Built for Copper Consulting Agency's prime-and-subcontractor middleman
+model: the agency primes small public purchases and subcontracts delivery,
+chasing only work that is within spec and zero-capital / zero-cost to enter
+(no bid bond, deposit, paid registration, or insurance purchase required to
+qualify). This tool supports finding and screening those contracts; it does
+not replace reading the full solicitation or the owner's decision.
 ### Pipeline status — Mar 7, 2027
 
 The sample pipeline (sample data file, sample commit
@@ -127,7 +133,7 @@ The binary needs no env vars and works from any working directory
 e.g. 6:00 AM local time:
 
 ```sh
-0 6 * * * /home/hatch/workspace/portfolio/go/bidfind sync >> /home/hatch/workspace/portfolio/go/data/cron.log 2>&1
+0 6 * * * /path/to/bidfind sync >> /path/to/data/cron.log 2>&1
 ```
 
 Each run appends one line to `data/sync.log`
@@ -171,7 +177,7 @@ How it works now (no key, no network, no spend): the `ai` package
 (`ai/ai.go`) defines a `Provider` interface. The default
 `RulesProvider` is deterministic and fully testable — it reads the
 bid record (and, for `summarize`, the referenced ops research file
-read-only under `BIDFIND_OPS_ROOT`, default `~/workspace/ops-seed`)
+read-only under the directory named by `BIDFIND_OPS_ROOT`)
 and applies the agency's rules: within-spec gates (licence, bond,
 DBE, FAA, dealer letter, insurance), deadline tightness (under 7
 days = tight, under 3 days = critical), missing/unread docs, no
@@ -286,12 +292,12 @@ docker run --rm -v bidfind-data:/data -e BIDFIND_DATA=/data/live-bids.json \
 
 ### Native (alternative)
 
-Requires Go 1.27 (toolchain used here: Go 1.27.4 at `~/go/bin/go`).
+Requires Go 1.27.
 One dependency: `golang.org/x/net` (HTML parsing for the LaPAC page —
 the standard library has no HTML parser), already in the module cache.
 
 ```sh
-cd ~/workspace/portfolio/go
+cd bidfind
 export GOPATH=$HOME/.gopath
 go build -o bidfind .
 ./bidfind status
@@ -309,7 +315,7 @@ Sample live-store examples (read-only against a sample bids file — the
 tool reads it by path only and never modifies it):
 
 ```sh
-export BIDFIND_DATA=~/workspace/sample-data/bids.json
+export BIDFIND_DATA=/path/to/sample-bids.json
 ./bidfind list
 ./bidfind filter --status open --days 7
 ./bidfind prep 1000000050
@@ -318,7 +324,7 @@ export BIDFIND_DATA=~/workspace/sample-data/bids.json
 ## How to test it
 
 ```sh
-cd ~/workspace/portfolio/go
+cd bidfind
 export GOPATH=$HOME/.gopath
 gofmt -l .          # must print nothing
 go vet ./...        # must print nothing
@@ -375,8 +381,7 @@ override). 45 tests, all passing (see PROOF.md).
 - `PROOF.md` — actual terminal output of the build, tests, seed, sync,
   import, status, stale-warning demonstration, sources, and AI runs.
 
-## Planned repo
+## Repo
 
-Planned home (not pushed — nothing in this task pushes to GitHub):
-`github.com/CopperConsulting/bidfind` (CopperConsulting org, never
-a personal account); hub: `github.com/CopperConsulting/portfolio`.
+Live at `github.com/CopperConsulting/bidfind` under the Copper Consulting
+organization (never a personal account).
