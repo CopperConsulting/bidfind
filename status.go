@@ -94,6 +94,10 @@ func statusReport(bids []Bid, today time.Time) string {
 	for _, b := range prio {
 		fmt.Fprintf(&sb, "    %s — %s [%s]\n", b.ID, b.Title, b.fmtDue(today))
 	}
+
+	// Same-day / overdue alert count (deadlines + reply-by dates).
+	sameDay, _, _, _ := collectAlerts(bids, today, 7)
+	fmt.Fprintf(&sb, "  Alerts: %d same-day/overdue — run \"bidfind alerts\" for the digest\n", len(sameDay))
 	return sb.String()
 }
 
@@ -112,22 +116,11 @@ func cmdStatus(bids []Bid, today time.Time) int {
 	return 0
 }
 
-// cmdSources prints the honest portal-coverage table: what bidfind
-// fetches live, and what it can only import. It needs no data file.
+// cmdSources prints the honest portal-coverage table from the
+// source registry (sources.go): what bidfind fetches live, what is
+// public-listing/import-html only, and what is login-gated with its
+// documented blocker. It needs no data file.
 func cmdSources() int {
-	fmt.Print(`SOURCES — where bidfind gets its bids
-  LaPAC (Louisiana Procurement and Contract Network)
-    LIVE via "bidfind sync" — public open-solicitations listing, no login needed.
-    Needs: network access to the LaPAC listing page. New rows arrive as status target, kind lapac, marked [LIST].
-  BidNet Direct
-    LOGIN-GATED — import-only. bidfind does not log in and does not fetch BidNet.
-    Needs: a logged-in export of the bids into a bids JSON file in the ops shape, then "bidfind import <file>".
-  BidExpress
-    LOGIN-GATED — import-only. bidfind does not log in and does not fetch BidExpress.
-    Needs: a logged-in export of the bids into a bids JSON file in the ops shape, then "bidfind import <file>".
-  Source Louisiana / SupplierOne
-    LOGIN-GATED — import-only. bidfind does not log in and does not fetch it.
-    Needs: a logged-in export into a bids JSON file in the ops shape, then "bidfind import <file>".
-`)
+	fmt.Print(sourcesReport())
 	return 0
 }

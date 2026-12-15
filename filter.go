@@ -23,6 +23,9 @@ type Filters struct {
 	Days     int
 	Agencies []string
 	Query    string
+	// Spec, when set, keeps only bids with that within-spec
+	// verdict: "chase", "watch", or "no-go" (see spec.go).
+	Spec string
 }
 
 // splitList splits a comma-separated flag value; empty means unset.
@@ -76,6 +79,14 @@ func (f Filters) matches(b Bid, today time.Time) bool {
 			}
 		}
 		if !ok {
+			return false
+		}
+	}
+	if f.Spec != "" {
+		want := map[string]SpecVerdict{
+			"chase": VerdictChase, "watch": VerdictWatch, "no-go": VerdictNoGo,
+		}[strings.ToLower(f.Spec)]
+		if want == "" || specVerdict(b) != want {
 			return false
 		}
 	}
@@ -137,9 +148,9 @@ func cmdFilter(bids []Bid, today time.Time, f Filters) {
 	if f.Days >= 0 {
 		daysStr = fmt.Sprintf("<=%d", f.Days)
 	}
-	fmt.Printf("FILTER — statuses=%s days=%s agencies=%s query=%q (%d)\n",
+	fmt.Printf("FILTER — statuses=%s days=%s agencies=%s query=%q spec=%s (%d)\n",
 		strings.Join(f.Statuses, ","), daysStr,
-		strings.Join(f.Agencies, ","), f.Query, len(hits))
+		strings.Join(f.Agencies, ","), f.Query, f.Spec, len(hits))
 	printDataSource(len(bids))
 	for _, b := range hits {
 		printBidLine(b, today)

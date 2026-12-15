@@ -13,26 +13,14 @@ import (
 	"os"
 )
 
-// mergeImportedBids folds incoming bids into existing: unknown ids are
-// appended unchanged; ids already known (or empty) are skipped. It
-// returns the merged list and the added/skipped counts.
+// mergeImportedBids folds incoming bids into existing: genuinely
+// new bids are appended unchanged; cross-source duplicates (same
+// normalized id, or same normalized title + due date — see
+// dedupe.go) and empty ids are skipped. Existing entries are never
+// overwritten. It returns the merged list and added/skipped counts.
 func mergeImportedBids(existing, incoming []Bid) ([]Bid, int, int) {
-	known := make(map[string]bool, len(existing))
-	for _, b := range existing {
-		known[b.ID] = true
-	}
-	merged := append([]Bid(nil), existing...)
-	added, skipped := 0, 0
-	for _, b := range incoming {
-		if b.ID == "" || known[b.ID] {
-			skipped++
-			continue
-		}
-		known[b.ID] = true
-		merged = append(merged, b)
-		added++
-	}
-	return merged, added, skipped
+	merged, added, dupes := dedupeMerge(existing, incoming)
+	return merged, added, len(dupes)
 }
 
 // cmdImport merges the file at args[0] into the live store.

@@ -314,6 +314,7 @@ func mergeLaPACRows(bids []Bid, rows []lapacRow, today time.Time) ([]Bid, []Bid,
 			ID:     r.ID,
 			Kind:   "lapac",
 			Notes:  note,
+			Source: "lapac",
 			Status: "target",
 			Title:  r.Title,
 		})

@@ -720,3 +720,71 @@ No Docker or Podman engine exists on this machine, so the image
 was NOT build-verified and is not claimed to work. No engine was
 installed. The Dockerfile is untested until it is built on a
 machine with Docker or Podman.
+
+## Alerts, 7-rules spec, expansion sources, dedupe — Dec 15, 2026
+
+Added, all Go, container-first unchanged (same Dockerfile; new
+commands work in the image the same way):
+
+- `alerts.go` — `bidfind alerts [--days N] [--strict]`: same-day /
+  overdue warnings (due + supplier reply-by), reply-by and deadline
+  digest, undated open/target section, labeled suggested reply-by
+  (due − 2d), `--strict` exit 3 for scheduled runs. Status screen
+  shows the same-day count.
+- `spec.go` — within-spec 7-rules engine. Tri-state `screening`
+  evidence on the bid record (absent = UNVERIFIED, never PASS),
+  CHASE only when all seven pass, NO-GO on any failure, WATCH
+  otherwise. `bidfind spec <id>` checklist, `filter --spec
+  chase|watch|no-go`, verdict shown in prep/alerts. Optional
+  `source` and `replyBy` record fields added (omitempty; legacy
+  records unchanged). Two sample entries carry synthetic screening
+  examples (one CHASE, one bond-gate NO-GO).
+- `sources.go` — source registry rendered by `bidfind sources`:
+  LaPAC live; Central Bidding, BidNet MS/AL (+ LA), BidExpress,
+  Source Louisiana login-gated with documented blockers; Mississippi
+  MAGIC and Alabama Buys public-listing but NOT fetched live (layout
+  unverified end to end). Header-driven listing parsers for Central
+  Bidding / MS MAGIC / Alabama Buys / BidNet plus
+  `bidfind import-html --source <id> <file.html>` merging saved
+  pages as `[LIST]` targets. Parsers verified on synthetic fixtures
+  only — no real portal page was captured and no live fetch is
+  claimed for any expansion source. Locked solicitation numbers and
+  login pages fail loudly instead of importing invented/zero rows.
+- `dedupe.go` — cross-source dedupe (normalized id, or normalized
+  title + due date; same title on a different date is a rebid, not
+  a duplicate) wired into `import` and `import-html`, plus the
+  read-only `bidfind dedupe` audit. Existing entries never
+  overwritten.
+
+### Verification (native, Go 1.27.5)
+
+```
+=== gofmt -l . ai ===
+(exit 0 — prints nothing)
+=== go vet ./... ===
+(exit 0 — prints nothing)
+=== go test ./... -count=1 ===
+ok  	bidfind	0.055s
+ok  	bidfind/ai	0.038s
+71 tests passing, 0 failing (45 before + 26 new)
+=== ./bidfind spec 1000000019 (sample) ===
+SPEC — 1000000019 — Water Meters
+  [PASS] 1. Prime-and-sub middleman only
+  ...
+  [PASS] 7. No invented past performance / Hudson / Veteran claim / threshold splitting
+  Verdict: CHASE — all 7 rules pass on verified evidence. Owner approval is still required before any bid is submitted.
+=== ./bidfind filter --spec no-go (sample) ===
+FILTER — statuses= days=any agencies= query="" spec=no-go (1)
+[open] 2027-03-17 (in 92d) 1000000039 — Bulk Salt
+=== import-html synthetic MS MAGIC page, twice ===
+IMPORT-HTML — ms.html via Mississippi MAGIC / DFA contract & bid search [ms-magic]
+  parsed: 1  added: 1  duplicates skipped: 0  stale (past due): 0
+IMPORT-HTML — ms.html via Mississippi MAGIC / DFA contract & bid search [ms-magic]
+  parsed: 1  added: 0  duplicates skipped: 1  stale (past due): 0
+  duplicate: SYN-MS-100 — same normalized id as existing SYN-MS-100
+```
+
+Synthetic data only in fixtures and sample screening examples. No
+personal name in the tree (scrub-checked). Container image build is
+verified by CI (`docker build` step), not on this machine (no
+container engine here).

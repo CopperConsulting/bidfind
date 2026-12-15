@@ -47,6 +47,7 @@ this tool only via `bidfind import` of an ops file.
 ./bidfind status      # one screen: mode, entries, last sync + freshness,
                       # counts by status, 7-day deadlines, priority bids
 ./bidfind sync        # fetch live LaPAC, append genuinely new rows
+./bidfind alerts      # same-day/overdue warnings + reply-by + deadline digest
 ./bidfind deadlines   # open/target bids due in the next 7 days
 ./bidfind prep <bid-id>   # bid-work prep sheet before opening the bid doc
 ./bidfind ai risks    # rules-based risk flags across the pipeline
@@ -68,6 +69,19 @@ the agency's ops notes; this tool flags gates but the owner decides.
   (all must match).
 - `bidfind deadlines [--days N]` — open/target bids due in the next N
   days (default 7), soonest first.
+- `bidfind alerts [--days N] [--strict]` — deadline / reply-by alert
+  digest: SAME-DAY / OVERDUE warnings first (due today or past due,
+  supplier reply-by today or past), then reply-by dates and deadlines
+  inside the window (default 7 days), then undated open/target bids.
+  Bids without a reply-by date show a clearly labeled suggested
+  reply-by (due − 2 days). `--strict` exits 3 when same-day/overdue
+  warnings exist, so a scheduled run fails loudly. Read-only; sends
+  nothing.
+- `bidfind spec <bid-id>` — the within-spec 7-rules checklist for one
+  bid (see Within-spec screening below), with the evidence behind each
+  rule and a CHASE / WATCH / NO-GO verdict.
+- `bidfind filter --spec chase|watch|no-go` — filter by within-spec
+  verdict (combines with the other filter flags).
 - `bidfind prep <bid-id>` — print a bid-work prep sheet for one bid: id,
   title, agency, due date + days left, status, kind, notes, source file
   (bid folder README, if any), and priority flag if set. Read-only.
@@ -76,10 +90,22 @@ the agency's ops notes; this tool flags gates but the owner decides.
 - `bidfind sources` — states at runtime which portals are live and
   which are import-only (see Portal coverage). Needs no data file.
 - `bidfind import <bids-file.json>` — merge an ops-shape bids JSON file
-  into the live store: adds entries whose id is unknown, preserving
-  their incoming status/kind/notes/file/priority exactly; never
-  overwrites an existing entry. Prints `added: N skipped: N`. Refuses
-  in sample mode. This is the bridge for the login-gated portals.
+  into the live store: adds genuinely new entries, preserving their
+  incoming fields exactly; cross-source duplicates (same normalized
+  id, or same normalized title + due date) are skipped and existing
+  entries are never overwritten. Prints `added: N skipped: N`.
+  Refuses in sample mode. This is the bridge for the login-gated
+  portals.
+- `bidfind import-html --source <id> <listing.html>` — parse a saved
+  listing page for an expansion source (`central-bidding`, `ms-magic`,
+  `al-buys`, `bidnet-ms`, `bidnet-al`, `bidnet-direct`) and merge its
+  rows into the live store as status `target`, marked `[LIST]`, with
+  cross-source deduplication. A page with no recognizable listing
+  table (e.g. a login page) is an error and changes nothing. Refuses
+  in sample mode. Parsing a saved page is not a live fetch.
+- `bidfind dedupe` — read-only audit: list duplicate groups already in
+  the store (normalized id, or title + due date) with each copy's
+  source. Changes nothing.
 - `bidfind sync` — fetch the live LaPAC open-solicitations listing and
   append genuinely new solicitations as status `target`, kind `lapac`,
   agency `LaPAC`, marked `[LIST]` (bid doc not read — needs screening
@@ -147,17 +173,51 @@ day's run retries — nothing silently falls back to sample data.
 
 | Portal | How bidfind gets its bids |
 | --- | --- |
-| LaPAC (Louisiana Procurement and Contract Network) | **Live-capable, no login.** `bidfind sync` fetches the public open-solicitations listing directly and appends new rows. |
-| BidNet Direct | **Login-gated — import-only.** bidfind does not log in and does not fetch BidNet. Needs a logged-in export into a bids JSON file in the ops shape, then `bidfind import <file>`. |
-| BidExpress | **Login-gated — import-only.** Same: logged-in export, then `bidfind import <file>`. |
-| Source Louisiana / SupplierOne | **Login-gated — import-only.** Same: logged-in export, then `bidfind import <file>`. |
+| LaPAC (Louisiana) | **Live-capable, no login.** `bidfind sync` fetches the public open-solicitations listing directly and appends new rows. |
+| Central Bidding (Louisiana) | **Login-gated — import-only.** Bid documents require registration (some document access is a paid subscription); no verified public listing layout. Save a listing page from a logged-in session, then `bidfind import-html --source central-bidding <file.html>`. |
+| Mississippi MAGIC / DFA bid search | **Public listing, not fetched live.** The state FAQ says the RFx search needs no log-in, but it is form-driven and its results layout is not yet verified end to end. Save the results page, then `bidfind import-html --source ms-magic <file.html>`. Responding requires a MAGIC supplier registration. |
+| Alabama Buys | **Public listing, not fetched live.** The state guide says public solicitations are viewable without registering, but the session-based portal's listing layout is not yet verified end to end. Save the page, then `bidfind import-html --source al-buys <file.html>`. Responding requires supplier registration. |
+| BidNet Direct — Mississippi / Alabama Purchasing Groups | **Login-gated — import-only.** Open bids/RFPs require registration and public abstracts lock the solicitation number to registered members. Export/save from a logged-in session, then `import-html --source bidnet-ms` / `bidnet-al` or `import` a JSON export. |
+| BidNet Direct (Louisiana), BidExpress, Source Louisiana / SupplierOne | **Login-gated — import-only.** Logged-in export into a bids JSON file in the ops shape, then `bidfind import <file>`. |
 
-In short: LaPAC is the only portal this tool talks to directly. For
-the other three, the workflow is: export the bids from a logged-in
-session into a bids file in the ops shape, import it, then use
-`status` / `list` / `search` / `filter` / `deadlines` / `prep` /
-`ai ...` against the live store. `bidfind sources` states this at
-runtime; nothing here fakes live access to a login-gated portal.
+In short: LaPAC is still the only portal this tool talks to directly.
+For the rest, the workflow is: export or save the listing from the
+portal, import it (deduplicated cross-source), then use `status` /
+`alerts` / `list` / `search` / `filter` / `deadlines` / `spec` /
+`prep` / `ai ...` against the live store. `bidfind sources` states
+this at runtime from the source registry, blocker included; nothing
+here fakes live access to a login-gated portal, and the expansion
+parsers are verified only on synthetic fixtures until a real saved
+page confirms each layout.
+
+## Within-spec screening (the 7 rules)
+
+A bid is chased only when **all seven** hold; provisional does not
+count. Any failed rule = **NO-GO**; any unverified rule = **WATCH**.
+
+1. Prime-and-subcontractor middleman only (an affiliated operating
+   company may be the subcontractor).
+2. Full bid document plus all attachments read.
+3. No prime licence required (a licensed sub does not fix a prime bar).
+4. No bond / DBE / FAA / dealer-letter / affidavit / insurance gate
+   that cannot be met in writing before the bid — zero-capital: no bid
+   or performance bond, deposit, paid registration, or insurance
+   purchase to qualify.
+5. Written supplier/sub price in hand, pay-on-agency-payment and the
+   sub's own insurance confirmed.
+6. Submission method doable.
+7. No invented past performance, no Hudson/Veteran claim, no splitting
+   under a threshold.
+
+Evidence is recorded per bid in the optional `screening` object
+(tri-state: `true`/`false` once a human has verified it from the bid
+doc or a written supplier reply, absent while unverified), alongside
+optional `source` (registry id) and `replyBy` (supplier reply-by date,
+RFC3339) fields. bidfind never infers a pass from silence: absent
+evidence is UNVERIFIED, never PASS, and gate keywords in notes are
+shown as hints to check, not verdicts. Two bundled sample entries
+carry synthetic screening examples (one CHASE, one bond-gate NO-GO);
+the rest are WATCH, exactly like a fresh `[LIST]` row.
 
 ## AI assistance (rules-based by default)
 
@@ -343,7 +403,15 @@ merge + never-overwrite + sample refusal, status output (live/sample,
 fresh/stale, deadlines, priority), sources, and the AI layer
 (rules-based summarize/match/risks/draft, stub-provider behavior with
 and without a key, the review label on every AI output, capabilities
-override). 45 tests, all passing (see PROOF.md).
+override), deadline/reply-by alerts (buckets, digest, --strict exit
+code, suggested reply-by), the 7-rules spec engine (all-pass CHASE,
+no-evidence WATCH, every gate failure NO-GO, --spec filter, tri-state
+JSON round-trip), the source registry (blockers documented, only
+LaPAC live), the four expansion listing parsers on synthetic fixtures
+(including locked-id and login-page failures), import-html merge +
+dedupe + sample refusal, and cross-source dedupe (normalized id,
+title+date, rebid-is-not-a-duplicate, audit report). 71 tests, all
+passing (see PROOF.md).
 
 ## Files
 
@@ -356,14 +424,23 @@ override). 45 tests, all passing (see PROOF.md).
 - `sync.go` — `sync` / `sync-status`: live LaPAC fetch with retry
   (3 attempts, 2s/5s backoff), table parsing, merge, atomic write,
   sync-state, sync log.
-- `import.go` — `import`: merge an ops-shape bids file, never
-  overwrite.
-- `status.go` — `status` one-screen overview, `sources` portal table.
+- `import.go` — `import`: merge an ops-shape bids file with
+  cross-source dedupe, never overwrite.
+- `status.go` — `status` one-screen overview (incl. same-day alert
+  count), `sources` rendered from the registry.
 - `ai_cmd.go` — `ai ...` dispatch, ops-doc read-only lookup.
 - `ai/ai.go` — AI layer: `Provider` interface, rules-based provider,
   LLM stub provider, capability profile, summarize / match / risks /
   draft.
-- `*_test.go`, `ai/ai_test.go` — unit tests (45 tests).
+- `alerts.go` — deadline/reply-by alert engine: same-day/overdue
+  warnings, reply-by and deadline digest, `--strict` exit code.
+- `spec.go` — within-spec 7-rules engine: tri-state screening
+  evidence, CHASE/WATCH/NO-GO verdicts, `spec` checklist.
+- `sources.go` — source registry (access + documented blocker per
+  portal), expansion listing parsers, `import-html`.
+- `dedupe.go` — cross-source deduplication (normalized id, or title +
+  due date) and the read-only `dedupe` audit.
+- `*_test.go`, `ai/ai_test.go` — unit tests (71 tests).
 - `data/bids.json` — 8 bundled sample bid listings (sample data only,
   never written by sync/import).
 - `data/live-bids.json` — the default live store (168 sample entries,

@@ -53,6 +53,15 @@ func prepSheet(b Bid, today time.Time, label string) string {
 	if b.Priority {
 		fmt.Fprintf(&sb, "  Priority: flagged priority bid\n")
 	}
+	if b.Source != "" {
+		fmt.Fprintf(&sb, "  Source: %s\n", b.Source)
+	}
+	if rb, ok := b.replyByDate(); ok {
+		fmt.Fprintf(&sb, "  Supplier reply-by: %s (%s)\n", rb.Format("2006-01-02"), b.ReplyBy)
+	} else if sug, ok := b.suggestedReplyBy(); ok {
+		fmt.Fprintf(&sb, "  Supplier reply-by: not set (suggested %s, due-%dd)\n", sug.Format("2006-01-02"), suggestedReplyByLead)
+	}
+	fmt.Fprintf(&sb, "  Within-spec: %s (run \"bidfind spec %s\" for the 7-rules checklist)\n", specVerdict(b), b.ID)
 	return sb.String()
 }
 

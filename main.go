@@ -18,10 +18,14 @@
 //	bidfind search <words...>
 //	bidfind filter [--status open] [--days 7] [--agency TRDA] [--query <q>]
 //	bidfind deadlines [--days N]
+//	bidfind alerts [--days N] [--strict]
+//	bidfind spec <bid-id>
 //	bidfind prep <bid-id>
 //	bidfind status
 //	bidfind sources
 //	bidfind import <bids-file.json>
+//	bidfind import-html --source <id> <listing.html>
+//	bidfind dedupe
 //	bidfind sync
 //	bidfind sync-status
 //	bidfind ai summarize <bid-id>
@@ -61,6 +65,16 @@ type Bid struct {
 	Priority bool   `json:"priority,omitempty"`
 	Status   string `json:"status"` // open, target, closed-unknown, no-go
 	Title    string `json:"title"`
+	// Source is the registry id the bid arrived from (lapac,
+	// central-bidding, ms-magic, al-buys, bidnet-ms, bidnet-al,
+	// ...). Optional; older records have none.
+	Source string `json:"source,omitempty"`
+	// ReplyBy is the supplier/subcontractor reply-by date (RFC3339)
+	// asked for in the quote request. Optional.
+	ReplyBy string `json:"replyBy,omitempty"`
+	// Screening is the human-verified within-spec evidence behind
+	// the 7 rules (see spec.go). Optional; absent = unverified.
+	Screening *Screening `json:"screening,omitempty"`
 }
 
 func (b Bid) dueDate() (time.Time, bool) {
@@ -189,10 +203,14 @@ usage:
   bidfind search <words...>
   bidfind filter [--status open] [--days 7] [--agency TRDA] [--query <q>]
   bidfind deadlines [--days N]
+  bidfind alerts [--days N] [--strict]
+  bidfind spec <bid-id>
   bidfind prep <bid-id>
   bidfind status
   bidfind sources
   bidfind import <bids-file.json>
+  bidfind import-html --source <id> <listing.html>
+  bidfind dedupe
   bidfind sync
   bidfind sync-status
   bidfind ai summarize <bid-id>
@@ -218,7 +236,7 @@ func main() {
 	// `sync` and `import` may start a fresh live file that does not
 	// exist yet.
 	var bids []Bid
-	if (os.Args[1] == "sync" || os.Args[1] == "import") && dataPath() != "" {
+	if (os.Args[1] == "sync" || os.Args[1] == "import" || os.Args[1] == "import-html") && dataPath() != "" {
 		if _, err := os.Stat(dataPath()); os.IsNotExist(err) {
 			bids = nil
 		} else {
@@ -252,24 +270,38 @@ func main() {
 		days := fs.Int("days", -1, "due within N days")
 		agency := fs.String("agency", "", "comma-separated agency substrings, e.g. TRDA")
 		query := fs.String("query", "", "words that must all match")
+		spec := fs.String("spec", "", "within-spec verdict: chase, watch, or no-go")
 		_ = fs.Parse(os.Args[2:])
+		if *spec != "" && *spec != "chase" && *spec != "watch" && *spec != "no-go" {
+			fmt.Fprintln(os.Stderr, "filter: --spec must be chase, watch, or no-go")
+			os.Exit(2)
+		}
 		cmdFilter(bids, today, Filters{
 			Statuses: splitList(*status),
 			Days:     *days,
 			Agencies: splitList(*agency),
 			Query:    *query,
+			Spec:     *spec,
 		})
 	case "deadlines":
 		fs := flag.NewFlagSet("deadlines", flag.ExitOnError)
 		days := fs.Int("days", 7, "days ahead to show")
 		_ = fs.Parse(os.Args[2:])
 		cmdDeadlines(bids, today, *days)
+	case "alerts":
+		os.Exit(cmdAlerts(bids, today, dataLabel(len(bids)), os.Args[2:]))
+	case "spec":
+		os.Exit(cmdSpec(bids, today, dataLabel(len(bids)), os.Args[2:]))
+	case "dedupe":
+		os.Exit(cmdDedupe(bids, today, dataLabel(len(bids))))
 	case "prep":
 		os.Exit(cmdPrep(bids, today, dataLabel(len(bids)), os.Args[2:]))
 	case "status":
 		os.Exit(cmdStatus(bids, today))
 	case "import":
 		os.Exit(cmdImport(bids, os.Args[2:]))
+	case "import-html":
+		os.Exit(cmdImportHTML(bids, today, os.Args[2:]))
 	case "sync":
 		os.Exit(cmdSync(bids, today))
 	case "sync-status":
