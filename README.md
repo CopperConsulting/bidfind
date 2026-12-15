@@ -10,7 +10,8 @@ bids, ranking fit, flagging risks, and drafting supplier quote
 requests.
 
 **Honest status: built and tested locally, verified against bundled sample
-data (168 sample entries) on 2027-03-06 — see PROOF.md. Not deployed, no
+data (168 sample entries) on 2026-12-06 — see PROOF.md. March 2027 dates
+in sample/fixture data are synthetic fixture dates, not verification dates. Not deployed, no
 hosted service.** Nothing in this tool submits a bid, sends email, creates
 an account, logs in to any portal, or spends money. Sample data in this repo
 is clearly labeled as sample; nothing here claims a real bid, client, price,
@@ -22,10 +23,10 @@ chasing only work that is within spec and zero-capital / zero-cost to enter
 (no bid bond, deposit, paid registration, or insurance purchase required to
 qualify). This tool supports finding and screening those contracts; it does
 not replace reading the full solicitation or the owner's decision.
-### Pipeline status — Mar 7, 2027
+### Sample pipeline snapshot — synthetic fixture dates (Mar 2027), recorded Dec 7, 2026
 
 The sample pipeline (sample data file, sample commit
-`a1b2c3d`) is now **56 sample entries**, superseding the Mar 6 figure of 168
+`a1b2c3d`) is now **56 sample entries**, superseding the Dec 6, 2026 figure of 168
 sample entries. Key sample items: TRDA lighting 1000000034 due Mar 7, 11:59pm CT
 — Northgate Supply quote $12,450, conditional go; biosolids 1000000050 due Mar 8,
 2pm — sample email sent, Sample Environmental Co. top sub, bid only if sub
@@ -142,7 +143,7 @@ older than 24h or has never been synced — stdout stays parseable.
   
   Output is labeled `LIVE DATA — N entries (<path>)`. The live store
   is seeded from a sample bids file with
-  `bidfind import <bids file>` (168 sample entries, verified 2027-03-06;
+  `bidfind import <bids file>` (168 sample entries, verified 2026-12-06;
   the source file itself is never modified — read by path only).
 
 - **SAMPLE DATA — offline fallback only.** When no live store resolves,

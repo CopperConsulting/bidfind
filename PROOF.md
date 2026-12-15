@@ -1,7 +1,9 @@
 # PROOF — bidfind build, test, seed, sync, import, status, AI runs
 
 Toolchain: Go 1.27.4 (`~/go/bin/go`), `GOPATH=$HOME/.gopath`.
-Run on 2027-03-06 from `~/workspace/portfolio/go`.
+Run on 2026-12-06 from `~/workspace/portfolio/go`.
+March 2027 dates in the output below are synthetic fixture/sample dates
+(the sample data frame), not run or verification dates.
 All output below is terminal output from the verification pass, with bid
 data replaced by invented sample equivalents (Dec 10, 2026 scrub);
 counts, structure, and test results are unchanged. A bracketed note marks
@@ -379,7 +381,7 @@ STATUS — Copper Consulting Agency bid pipeline
 ## Stale-warning demonstration (scratch copy, old sync state)
 
 A scratch copy of the live store with `sync-state.json` set to a last
-sync of `2027-03-04T10:00:00Z` (~60h before the run):
+sync of `2027-03-04T10:00:00Z` (synthetic fixture timestamp, ~60h before the fixture-frame run):
 
 ```
 === BIDFIND_DATA=/tmp/bidfind-stale-demo/bids.json ./bidfind status ===
@@ -642,7 +644,7 @@ sync-state.json, sync.log, bidfind (binary), .bidfind-ai.env, *.ai-key, .env
 - **No bid submission, ever:** no submission code exists in this tool,
   by design.
 
-## Container + rules-default sweep — 2027-03-07
+## Container + rules-default sweep — 2026-12-06
 
 Standing owner rules checked across the whole tree; no source code
 changed in this sweep (the Dockerfile, README, and this file are
@@ -700,7 +702,7 @@ the only changes).
 === go test ./... -count=1 ===
 ok  	bidfind	0.054s
 ok  	bidfind/ai	0.005s
-45 tests passing, 0 failing (same 45 as the Mar 6 pass)
+45 tests passing, 0 failing (same 45 as the Dec 6, 2026 pass)
 === ./bidfind status ===
 STATUS — Copper Consulting Agency bid pipeline
   Data: LIVE DATA — 168 entries (/home/hatch/workspace/portfolio/go/data/live-bids.json)

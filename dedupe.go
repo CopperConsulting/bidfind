@@ -5,7 +5,7 @@
 // same bid when either:
 //
 //   - their normalized ids match (case/punctuation-insensitive, so
-//     "3000026868", "3000-026868" and " 3000026868 " collide), or
+//     "1000000028", "1000-000028" and " 1000000028 " collide), or
 //   - their normalized title and due calendar date both match
 //     (the same work posted under different portal ids).
 //

@@ -7,7 +7,7 @@ import (
 
 // Synthetic bids only — invented titles/ids for dedupe mechanics.
 func TestNormalizeKeys(t *testing.T) {
-	if got := normalizeID(" 3000-026868 "); got != "3000026868" {
+	if got := normalizeID(" 1000-000028 "); got != "1000000028" {
 		t.Errorf("normalizeID = %q", got)
 	}
 	if got := normalizeID("syn-cb-001"); got != "SYNCB001" {
@@ -24,14 +24,14 @@ func TestNormalizeKeys(t *testing.T) {
 
 func TestDedupeMergeCrossSource(t *testing.T) {
 	existing := []Bid{
-		{ID: "3000026868", Title: "Synthetic Chair Kits", Status: "open",
+		{ID: "1000000028", Title: "Synthetic Chair Kits", Status: "open",
 			Due: "2027-03-15T10:00:00-05:00", Source: "lapac", Notes: "original"},
 		{ID: "SYN-9", Title: "Synthetic Grass Cutting", Status: "target",
 			Due: "2027-03-20T14:00:00-05:00", Source: "central-bidding"},
 	}
 	incoming := []Bid{
 		// Same id, different formatting/source: duplicate.
-		{ID: "3000-026868", Title: "Synthetic Chair Kits (repost)", Status: "target",
+		{ID: "1000-000028", Title: "Synthetic Chair Kits (repost)", Status: "target",
 			Due: "2027-03-15T10:00:00-05:00", Source: "bidnet-ms"},
 		// Different id, same title+due date: cross-source duplicate.
 		{ID: "OTHER-77", Title: "synthetic grass cutting", Status: "target",
@@ -63,8 +63,8 @@ func TestDedupeMergeCrossSource(t *testing.T) {
 	for _, d := range dupes {
 		reasons[d.Incoming.ID] = d.Reason
 	}
-	if !strings.Contains(reasons["3000-026868"], "same normalized id") {
-		t.Errorf("id dupe reason: %q", reasons["3000-026868"])
+	if !strings.Contains(reasons["1000-000028"], "same normalized id") {
+		t.Errorf("id dupe reason: %q", reasons["1000-000028"])
 	}
 	if !strings.Contains(reasons["OTHER-77"], "same title + due date") {
 		t.Errorf("title dupe reason: %q", reasons["OTHER-77"])
